@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Work Updates App</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+    body { background-color: var(--bg-color); color: var(--text-main); -webkit-tap-highlight-color: transparent; padding-bottom: 30px; }
+    
+    /* Login Page Styling */
+    .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0f172a; z-index: 5000; display: flex; justify-content: center; align-items: center; padding: 20px; }
+    .login-box { background: white; width: 100%; max-width: 360px; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center; }
+    .login-box h2 { margin-bottom: 8px; color: #0f172a; font-size: 1.4rem; }
+    .login-box p { font-size: 0.85rem; color: #64748b; margin-bottom: 20px; }
+    .login-box input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; text-align: center; }
+    .login-btn { width: 100%; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    .login-btn:active { background: var(--primary-dark); }
+    .login-error { color: #ef4444; font-size: 0.82rem; margin-top: 10px; display: none; font-weight: 600; }
+
+    /* App Header */
+    .app-header { position: sticky; top: 0; z-index: 100; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .app-header h1 { font-size: 1rem; font-weight: 700; letter-spacing: 0.5px; }
+
+    .header-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap; /* സ്ഥലം തികയാതെ വന്നാൽ ബട്ടണുകൾ തനിയെ അടുത്ത വരിയിലേക്ക് മാറും */
+  justify-content: flex-end;
+}
+    .nav-btn { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.2); padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    .nav-btn:active { background: rgba(255, 255, 255, 0.3); }
+
+    /* Main Container */
+    .container { padding: 10px; max-width: 600px; margin: 0 auto; }
+
+    /* Status Bar */
+    .status-bar { text-align: center; padding: 6px; font-size: 0.72rem; font-weight: 600; border-radius: 8px; margin-bottom: 10px; }
+    .online { background-color: #dcfce7; color: #15803d; }
+    .offline { background-color: #ffe4e6; color: #be123c; }
+
+    /* Search Box */
+    .search-box { margin-bottom: 12px; position: sticky; top: 54px; z-index: 99; }
+    .search-box input { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 25px; font-size: 0.9rem; outline: none; background: var(--card-bg); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.task-list { 
+        display: flex; 
+        flex-direction: column; 
+        gap: 12px; 
+        width: 100%;}
+
+    /* Card Styling */
+    .card { background: var(--card-bg); border-radius: var(--radius); padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border-color); border-left: 5px solid var(--primary-color); }
+    .card-summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .summary-left { display: flex; flex-direction: column; gap: 3px; flex-grow: 1; }
+    .cust-name { font-size: 1.05rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; display: flex; align-items: center; gap: 5px; }
+    .cust-landmark { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+    .cust-product { font-size: 0.85rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 5px; }
+
+    .summary-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .call-btn { display: inline-flex; align-items: center; gap: 4px; background: #10b981; color: white; text-decoration: none; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; box-shadow: 0 2px 6px rgba(16,185,129,0.25); }
+    .age-badge { font-weight: 800; font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; border: 1px solid; display: flex; align-items: center; gap: 4px; }
+    
+    .details { display: none; padding-top: 10px; margin-top: 8px; border-top: 1px dashed var(--border-color); }
+    .card.open .details { display: block; }
+
+    .data-row-container { display: flex; flex-direction: column; gap: 6px; }
+    .data-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 6px 8px; }
+    .data-key { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; min-width: 110px; padding-right: 8px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
+    .data-val { font-size: 0.85rem; font-weight: 600; color: var(--text-main); text-align: right; word-break: break-word; flex-grow: 1; }
+
+    .action-btn { width: 100%; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; margin-top: 10px; }
+    .action-btn:active { background: var(--primary-dark); }
+    .toggle-hint { text-align: center; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-top: 8px; cursor: pointer; }
+
+    /* Modals & Dashboard */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 1000; justify-content: center; align-items: center; padding: 12px; backdrop-filter: blur(3px); }
+    .modal-box { background: white; border-radius: 16px; width: 100%; max-width: 500px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { font-size: 1.1rem; font-weight: 800; margin-bottom: 14px; text-align: center; color: var(--text-main); }
+
+    /* Dashboard Filter Area */
+    .dash-filter-container { 
+  display: flex; 
+  gap: 8px; 
+  align-items: flex-end; 
+  margin-bottom: 15px; 
+  background: #f1f5f9; 
+  padding: 10px; 
+  border-radius: 10px; 
+  border: 1px solid #cbd5e1; 
+  flex-wrap: wrap; /* സ്ഥലം തികയാതെ വന്നാൽ താഴത്തെ വരിയിലേക്ക് മാറാൻ */
+}
+    .dash-filter-field { 
+  flex: 1; 
+  display: flex; 
+  flex-direction: column; 
+  gap: 4px; 
+  min-width: 120px; /* മൊബൈലിൽ ഫീൽഡുകൾ ചെറുതായി പോകാതിരിക്കാൻ */
+}
+    .dash-filter-field label { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .dash-filter-field input { padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; outline: none; }
+    .btn-filter-action { padding: 7px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; height: 31px; }
+    .btn-filter-apply { background: var(--primary-color); color: white; }
+    .btn-filter-reset { background: #e2e8f0; color: #475569; }
+
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .dash-card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 10px; text-align: center; }
+    .dash-card h3 { font-size: 1.4rem; font-weight: 800; color: var(--primary-color); }
+    .dash-card p { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .form-group select, .form-group input, .form-group textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; outline: none; }
+    
+    .modal-buttons { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-save { flex: 1; background: #10b981; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; }
+    .btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-cancel { flex: 1; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 11px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    .spinner { border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top: 2px solid #ffffff; width: 14px; height: 14px; animation: spin 0.8s linear infinite; display: none; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .history-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 2000; overflow-y: auto; padding-bottom: 30px; }
+    .history-header { position: sticky; top: 0; background: #0f172a; color: white; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+    .close-history { background: #ef4444; border: none; color: white; padding: 5px 12px; border-radius: 14px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+
+    /* Custom History Styles & Color Rules */
+    .history-card { background: white; border-radius: 12px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border-color); box-shadow: 0 2px 6px rgba(0,0,0,0.02); }
+    .history-card .history-details { display: none; padding-top: 10px; margin-top: 8px; border-top: 1px dashed var(--border-color); }
+    .status-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; background: #e2e8f0; color: #475569; }
+    
+    /* Badge rules for history items */
+    .badge-verified { background: #dcfce7 !important; color: #15803d !important; border: 1px solid #bbf7d0; }
+    .badge-rejected { background: #ffe4e6 !important; color: #be123c !important; border: 1px solid #fecdd3; }
+    .badge-cancelled { background: #fee2e2 !important; color: #dc2626 !important; border: 1px solid #fca5a5; } /* Red styling for Cancelled */
+    .badge-pending { background: #ffedd5 !important; color: #ea580c !important; border: 1px solid #fed7aa; }
+  </style>
+</head>
+<body>
+
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-box">
+      <h2>Technician Login</h2>
+      <p>Please enter your Username & Password</p>
+      <input type="text" id="loginUser" placeholder="Username / Technician Name">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button class="login-btn" onclick="handleLogin()">Login</button>
+      <div id="loginError" class="login-error">Invalid Username or Password!</div>
+    </div>
+  </div>
+
+  <header class="app-header">
+    <h1 id="appTitle">WORK UPDATES</h1>
+    <div class="header-btns">
+      <button class="nav-btn" onclick="openAddWorkModal()">➕ Add</button>
+      <button class="nav-btn" onclick="openDashboard()">📊 Dash</button>
+      <button class="nav-btn" onclick="fetchData()">🔄 Sync</button>
+      <button class="nav-btn" onclick="openHistory()">📜 History</button>
+      <button class="nav-btn" style="background:#ef4444;" onclick="handleLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="status" class="status-bar online">ONLINE MODE</div>
+    <div class="search-box">
+      <input type="text" id="searchInput" onkeyup="filterCards()" placeholder="🔍 Search Customer, Phone, Landmark, Product...">
+    </div>
+    <div id="content" class="loading" style="text-align:center; padding:30px; color:#64748b;">Loading tasks...</div>
+  </div>
+
+  <div id="addWorkModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">➕ Add New Work</div>
+      <form id="addWorkForm" onsubmit="saveNewWork(event)">
+        <div class="form-group">
+          <label>CUSTOMER NAME</label>
+          <input type="text" id="newCustName" required placeholder="Enter customer name">
+        </div>
+        <div class="form-group">
+          <label>PHONE NO</label>
+          <input type="tel" id="newPhone" required placeholder="Enter phone number">
+        </div>
+        <div class="form-group">
+          <label>COMPLAINT NO / CASE ID</label>
+          <input type="text" id="newComplaint" required placeholder="Enter complaint no">
+        </div>
+        <div class="form-group">
+          <label>BRAND</label>
+          <select id="newBrand" required>
+            <option value="">-- Select Brand --</option>
+            <option value="Crompton">Crompton</option>
+            <option value="Luker">Luker</option>
+            <option value="Atomberg">Atomberg</option>
+            <option value="Orient">Orient</option>
+            <option value="RR">RR</option>
+            <option value="Watts">Watts</option>
+            <option value="Khul">Khul</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>PRODUCT</label>
+          <select id="newProduct" required>
+            <option value="">-- Select Product --</option>
+            <option value="CF">CF</option>
+            <option value="PF">PF</option>
+            <option value="EF">EF</option>
+            <option value="WF">WF</option>
+            <option value="MG">MG</option>
+            <option value="WG">WG</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>WARRANTY STATUS</label>
+          <select id="newWarranty" required>
+            <option value="">-- Select Warranty --</option>
+            <option value="IW">IW</option>
+            <option value="OW">OW</option>
+            <option value="EW">EW</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button type="submit" id="addSaveBtn" class="btn-save">
+            <span class="spinner" id="addBtnSpinner"></span>
+            <span id="addBtnText">SAVE WORK</span>
+          </button>
+          <button type="button" class="btn-cancel" onclick="closeAddWorkModal()">CANCEL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+ <div id="dashboardModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">📈 Performance Dashboard</div>
+      
+      <div class="dash-filter-container">
+        <div class="dash-filter-field">
+          <label>From</label>
+          <input type="date" id="dashStartDate">
+        </div>
+        <div class="dash-filter-field">
+          <label>To</label>
+          <input type="date" id="dashEndDate">
+        </div>
+        <button class="btn-filter-action btn-filter-apply" onclick="applyDashboardFilter()">Filter</button>
+        <button class="btn-filter-action btn-filter-reset" onclick="resetDashboardFilter()">Reset</button>
+      </div>
+
+      <div class="dash-grid">
+        <div class="dash-card">
+          <h3 id="dashTotal">0</h3>
+          <p>TOTAL TASKS</p>
+        </div>
+        <div class="dash-card">
+          <h3 id="dashPending" style="color: #d97706;">0</h3>
+          <p>PENDING TASKS</p>
+        </div>
+        <div class="dash-card">
+          <h3 id="dashToday" style="color: #16a34a;">0</h3>
+          <p>COMPLETED TODAY</p>
+        </div>
+        <div class="dash-card">
+          <h3 id="dashMonth" style="color: #2563eb;">0</h3>
+          <p>THIS MONTH</p>
+        </div>
+      </div>
+
+      <div class="modal-header" style="font-size: 0.95rem; margin-top: 15px; margin-bottom: 10px; border-top: 1px dashed var(--border-color); padding-top: 10px;">🛡️ Verification Status</div>
+      <div class="dash-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+        <div class="dash-card" style="border-color: #bbf7d0; background: #f0fdf4;">
+          <h3 id="dashVerified" style="color: #15803d; font-size: 1.2rem;">0</h3>
+          <p style="color: #166534; font-size: 0.62rem;">VERIFIED</p>
+        </div>
+        <div class="dash-card" style="border-color: #fed7aa; background: #fff7ed;">
+          <h3 id="dashUnderVerification" style="color: #ea580c; font-size: 1.2rem;">0</h3>
+          <p style="color: #9a3412; font-size: 0.62rem;">UNDER VERIFY</p>
+        </div>
+        <div class="dash-card" style="border-color: #fecdd3; background: #fff1f2;">
+          <h3 id="dashRejected" style="color: #be123c; font-size: 1.2rem;">0</h3>
+          <p style="color: #9f1239; font-size: 0.62rem;">REJECTED</p>
+        </div>
+      </div>
+
+      <button class="btn-cancel" style="width:100%; margin-top: 15px;" onclick="closeDashboard()">CLOSE</button>
+    </div>
+  </div>
+
+  <div id="historyPage" class="history-page">
+    <div class="history-header">
+      <h2>Task History</h2>
+      <button class="close-history" onclick="closeHistory()">✕ Close</button>
+    </div>
+    <div class="container">
+      <div style="background:white; padding:10px; border-radius:10px; margin-bottom:10px; display:flex; flex-direction:column; gap:6px;">
+        <input type="text" id="historySearch" onkeyup="applyHistoryFilter()" placeholder="🔍 Search history..." style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+      </div>
+      <div id="historyContent" style="text-align:center; padding:20px; color:#64748b;">Loading history...</div>
+    </div>
+  </div>
+
+  <div id="statusModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">Update Task Status</div>
+      <form id="statusForm" onsubmit="saveStatus(event)">
+        <input type="hidden" id="selectedTaskId">
+        <div class="form-group">
+          <label>WORK TYPE</label>
+          <select id="selectType" required>
+            <option value="">-- Choose Type --</option>
+            <option value="EC">EC</option>
+            <option value="ORC">ORC</option>
+            <option value="NA">NA</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>COLLECTION AMOUNT (₹)</label>
+          <input type="number" id="collectionAmount" placeholder="Enter amount">
+        </div>
+        <div class="form-group">
+          <label>REMARKS</label>
+          <textarea id="technicianRemarks" rows="3" placeholder="Enter remarks..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>NEW STATUS</label>
+          <select id="selectStatus" required>
+            <option value="">-- Select Status --</option>
+            <option value="Open">📂 Open</option>
+            <option value="Spare Pending">⚙️ Spare Pending</option>
+            <option value="Customer Rescheduled">📅 Customer Rescheduled</option>
+            <option value="Call Not Responding">🔇 Call Not Responding</option>
+            <option value="Completed">✅ Completed</option>
+            <option value="Cancelled">❌ Cancelled</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button type="submit" id="saveBtn" class="btn-save">
+            <span class="spinner" id="btnSpinner"></span>
+            <span id="btnText">UPDATE & SAVE</span>
+          </button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">CANCEL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwJJo9yHh-a67IcubRHTUZILOFEgKCeEN4Gqpad87mvMTsIvCwlTsegI_e5w-qSeevG/exec";
+    let allData = [];
+    let rawHistoryData = [];
+    let loggedInUser = localStorage.getItem("technician_name") || "";
+
+    window.onload = function() {
+      if (loggedInUser) {
+        document.getElementById("loginOverlay").style.display = "none";
+        document.getElementById("appTitle").textContent = "WORK UPDATES - " + loggedInUser.toUpperCase();
+        if (navigator.onLine) {
+      syncAllOfflineData();
+    }
+        fetchData();
+      }
+    };
+
+    async function handleLogin() {
+      const user = document.getElementById("loginUser").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+      const errorEl = document.getElementById("loginError");
+
+      if (!user || !pass) {
+        alert("Please enter both fields");
+        return;
+      }
+      errorEl.style.display = "none";
+
+      try {
+        const res = await fetch(`${API_URL}?action=checkLogin&username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}`);
+        const result = await res.json();
+
+        if (result.status === "success") {
+          localStorage.setItem("technician_name", user);
+          loggedInUser = user;
+          document.getElementById("loginOverlay").style.display = "none";
+          document.getElementById("appTitle").textContent = "WORK UPDATES - " + user.toUpperCase();
+          fetchData();
+        } else {
+          errorEl.textContent = "Incorrect Name or Password!";
+          errorEl.style.display = "block";
+        }
+      } catch (err) {
+        errorEl.textContent = "Login verification failed. Check internet connecting.";
+        errorEl.style.display = "block";
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem("technician_name");
+      loggedInUser = "";
+      document.getElementById("loginUser").value = "";
+      document.getElementById("loginPass").value = "";
+      document.getElementById("loginOverlay").style.display = "flex";
+    }
+
+    function getFieldIcon(key) {
+      const k = key.toLowerCase();
+      if (k.includes('complaint') || k.includes('case') || k.includes('id')) return '🔢';
+      if (k.includes('phone') || k.includes('mobile')) return '📞';
+      if (k.includes('address')) return '🏠';
+      if (k.includes('date')) return '📅';
+      if (k.includes('type')) return '🛠️';
+      if (k.includes('remark')) return '📝';
+      if (k.includes('amount') || k.includes('charge')) return '💰';
+      if (k.includes('status') || k.includes('verified')) return '📌';
+      return '📋';
+    }
+
+    function updateStatus() {
+      const statusEl = document.getElementById('status');
+      if (navigator.onLine) {
+        statusEl.textContent = "ONLINE MODE";
+        statusEl.className = "status-bar online";
+      } else {
+        statusEl.textContent = "OFFLINE MODE (CACHED)";
+        statusEl.className = "status-bar offline";
+      }
+    }
+    window.addEventListener('online', updateStatus);
+    window.addEventListener('offline', updateStatus);
+async function fetchData() {
+  if (!loggedInUser) return;
+  const contentEl = document.getElementById('content');
+  contentEl.innerHTML = "Fetching your tasks...";
+  
+  try {
+    const response = await fetch(`${API_URL}?technician=${encodeURIComponent(loggedInUser)}`);
+    let data = await response.json();
+    
+    // --- Major change here ---
+    // Even if new data arrives from Google Sheet, if there are unsynced status changes, they will be updated here.
+    const offlineStatuses = JSON.parse(localStorage.getItem('offline_status_updates')) || [];
+    offlineStatuses.forEach(update => {
+      data = data.filter(item => {
+        const no = item["No"] || "";
+        if (String(no) === String(update.taskId)) {
+          if (update.status === "Completed" || update.status === "Cancelled") {
+            return false; // Temporarily exclude these from the list fetched from Google Sheets
+          }
+          item["Status"] = update.status;
+          item["Remarks"] = update.remarks;
+        }
+        return true;
+      });
+    });
+
+    allData = data;
+    localStorage.setItem('work_updates_cache_' + loggedInUser, JSON.stringify(data));
+    renderData(data);
+  } catch (error) {
+    // Fetches data from cache if there is no internet
+    const cachedData = localStorage.getItem('work_updates_cache_' + loggedInUser);
+    if (cachedData) {
+      allData = JSON.parse(cachedData);
+      renderData(allData);
+    } else {
+      contentEl.innerHTML = "<p style='text-align:center;'>Failed to load tasks.</p>";
+    }
+  }
+}
+
+   function renderData(data) {
+  const contentEl = document.getElementById('content');
+  
+  // --- Code to show offline changes on screen as well (Start) ---
+  let mergedData = [...data];
+
+  // 1. If there are new works added offline, show them at the front of the list
+  const offlineWorks = JSON.parse(localStorage.getItem('offline_new_works')) || [];
+  offlineWorks.forEach(work => {
+    // Converts to the same format as Google Sheets
+    mergedData.unshift({
+      "No": "OFFLINE_" + work.complaintNo,
+      "Customer Name": work.customerName + " (Pending Sync ⏳)",
+      "Phone No": work.phoneNo,
+      "Brand": work.brand,
+      "Product": work.product,
+      "Age days": "0",
+      "Complaint No": work.complaintNo,
+      "Warranty Status": work.warranty
+    });
+  });
+
+  // 2. If there are offline status updates, temporarily remove them or correct the status in the list
+  const offlineStatuses = JSON.parse(localStorage.getItem('offline_status_updates')) || [];
+  offlineStatuses.forEach(update => {
+    mergedData = mergedData.filter(item => {
+      const no = item["No"] || "";
+      if (String(no) === String(update.taskId)) {
+        // If status is Completed or Cancelled, it can be temporarily excluded from the pending list
+        if (update.status === "Completed" || update.status === "Cancelled") {
+          return false; 
+        }
+        item["Status"] = update.status + " (Pending Sync ⏳)";
+        item["Remarks"] = update.remarks;
+      }
+      return true;
+    });
+  });
+  // --- Code to show offline changes on screen as well (End) ---
+
+  if (!mergedData || mergedData.length === 0) {
+    contentEl.innerHTML = "<p style='text-align:center; padding:30px;'>No pending tasks found for you.</p>";
+    return;
+  }
+
+  contentEl.innerHTML = '<div class="task-list"></div>';
+  const listEl = contentEl.querySelector('.task-list');
+
+  mergedData.forEach((item, index) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    // Apply a slight border difference to easily recognize offline cards
+    const no = item["No"] || (index + 1);
+    if (String(no).startsWith("OFFLINE_")) {
+      card.style.borderLeft = "5px solid #eab308"; // Yellow border for unsynced items
+    }
+
+    const customerName = item["Customer Name"] || "N/A";
+    const phoneNo = item["Phone No"] || "";
+    const cityLandmark = item["City /Land mark"] || "";
+    const brand = item["Brand"] || "";
+    const product = item["Product"] || "";
+    const ageDay = item["Age days"] || "N/A";
+
+    const numDays = parseInt(String(ageDay).replace(/\D/g, ''), 10);
+    let ageStyle = '';
+    if (!isNaN(numDays)) {
+      if (numDays < 2) {
+        ageStyle = 'background-color: #dcfce7; color: #15803d; border-color: #86efac;';
+      } else {
+        ageStyle = 'background-color: #ffe4e6; color: #be123c; border-color: #fca5a5;';
+      }
+    }
+
+    const summaryHTML = `
+      <div class="card-summary">
+        <div class="summary-left">
+          <div class="cust-name">👤 ${customerName}</div>
+          ${cityLandmark ? `<div class="cust-landmark">📍 ${cityLandmark}</div>` : ''}
+          ${brand || product ? `<div class="cust-product">📦 ${brand} ${product}</div>` : ''}
+        </div>
+        <div class="summary-right">
+          ${ageDay !== "N/A" ? `<div class="age-badge" style="${ageStyle}">⏱️ ${ageDay} Days</div>` : ''}
+          ${phoneNo ? `<a href="tel:${phoneNo}" class="call-btn">📞 Call</a>` : ''}
+        </div>
+      </div>
+    `;
+
+    let extraDetails = '';
+    for (const [key, value] of Object.entries(item)) {
+      if (["No","Age days", "Customer Name", "Phone No", "City", "Landmark", "Place", "Brand", "Product"].includes(key)) continue;
+      if (value && String(value).trim() !== "") {
+        const icon = getFieldIcon(key);
+        extraDetails += `
+          <div class="data-row">
+            <span class="data-key">${icon} ${key}</span>
+            <span class="data-val">${value}</span>
+          </div>
+        `;
+      }
+    }
+
+    card.innerHTML = `
+      ${summaryHTML}
+      <div class="toggle-hint" onclick="toggleCard(this)">▼ View details</div>
+      <div class="details">
+        <div class="data-row-container">
+          ${extraDetails}
+        </div>
+        ${String(no).startsWith("OFFLINE_") ? 
+          `<p style="color:#eab308; font-size:0.8rem; text-align:center; font-weight:bold; margin-top:10px;">Waiting for network to sync...</p>` : 
+          `<button class="action-btn" onclick="openModal('${no}')">UPDATE STATUS</button>`
+        }
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+    function toggleCard(el) {
+      const card = el.closest('.card');
+      card.classList.toggle('open');
+      el.textContent = card.classList.contains('open') ? '▲ Hide details' : '▼ View details';
+    }
+
+    function openAddWorkModal() { document.getElementById('addWorkModal').style.display = 'flex'; }
+    function closeAddWorkModal() { document.getElementById('addWorkModal').style.display = 'none'; document.getElementById('addWorkForm').reset(); resetAddSaveButton(); }
+
+    function resetAddSaveButton() {
+      const saveBtn = document.getElementById('addSaveBtn');
+      const btnSpinner = document.getElementById('addBtnSpinner');
+      const btnText = document.getElementById('addBtnText');
+      saveBtn.disabled = false;
+      btnSpinner.style.display = 'none';
+      btnText.textContent = "SAVE WORK";
+    }
+
+    async function saveNewWork(event) {
+  event.preventDefault();
+  const saveBtn = document.getElementById('addSaveBtn');
+  const btnSpinner = document.getElementById('addBtnSpinner');
+  const btnText = document.getElementById('addBtnText');
+
+  saveBtn.disabled = true;
+  btnSpinner.style.display = 'inline-block';
+  btnText.textContent = "Saving...";
+
+  const payload = {
+    action: "addNewWork",
+    customerName: document.getElementById('newCustName').value,
+    phoneNo: document.getElementById('newPhone').value,
+    complaintNo: document.getElementById('newComplaint').value,
+    brand: document.getElementById('newBrand').value,
+    product: document.getElementById('newProduct').value,
+    warranty: document.getElementById('newWarranty').value,
+    technician: loggedInUser,
+    timestamp: new Date().toISOString() // Added for tracking sync timing
+  };
+
+  // If offline, save details directly to the local phone storage
+  if (!navigator.onLine) {
+    saveToLocalOfflineList('offline_new_works', payload);
+    alert("Offline Mode: Information has been temporarily saved to your device!");
+    closeAddWorkModal();
+    resetAddSaveButton();
+    return;
+  }
+
+  // If online, send directly to Google Sheets
+  try {
+    await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+    alert("Work added successfully to Google Sheet!");
+    closeAddWorkModal();
+    fetchData();
+  } catch (error) {
+    // If a network error happens, fall back to offline storage
+    saveToLocalOfflineList('offline_new_works', payload);
+    alert("Network Error: Information has been securely saved to your device.");
+    closeAddWorkModal();
+  } finally {
+    resetAddSaveButton();
+  }
+}
+   async function openDashboard() {
+      document.getElementById('dashboardModal').style.display = 'flex';
+      document.getElementById('dashStartDate').value = "";
+      document.getElementById('dashEndDate').value = "";
+      
+      try {
+        const res = await fetch(`${API_URL}?action=getHistory&technician=${encodeURIComponent(loggedInUser)}`);
+        rawHistoryData = await res.json();
+        calculateDashboardMetrics(rawHistoryData);
+      } catch (e) {
+        console.error("Dashboard count error: ", e);
+      }
+    }
+
+    function calculateDashboardMetrics(historyData) {
+      const pendingCount = allData.length;
+      const totalTaskCount = pendingCount + historyData.length;
+
+      document.getElementById('dashTotal').textContent = totalTaskCount;
+      document.getElementById('dashPending').textContent = pendingCount;
+      document.getElementById('dashToday').textContent = historyData.filter(i => i.Status === "Completed").length;
+
+      let verifiedCount = 0;
+      let rejectedCount = 0;
+      let underVerificationCount = 0;
+
+      historyData.forEach(item => {
+        const vStatus = String(item["Verified Status"] || item["Verified"] || item["STATUS"] || "").trim().toLowerCase();
+        const mainStatus = String(item["Status"] || "").trim().toLowerCase();
+        
+        if (vStatus === 'verified') {
+          verifiedCount++;
+        } else if (vStatus === 'rejected') {
+          rejectedCount++;
+        } else if (mainStatus !== 'cancelled') {
+          // Exclude cancelled items and count them as Under Verification
+          underVerificationCount++;
+        }
+      });
+
+      document.getElementById('dashVerified').textContent = verifiedCount;
+      document.getElementById('dashRejected').textContent = rejectedCount;
+      document.getElementById('dashUnderVerification').textContent = underVerificationCount;
+    }
+
+    function applyDashboardFilter() {
+      const startDateVal = document.getElementById('dashStartDate').value;
+      const endDateVal = document.getElementById('dashEndDate').value;
+
+      if (!startDateVal && !endDateVal) {
+        alert("Please select at least one date.");
+        return;
+      }
+
+      const start = startDateVal ? new Date(startDateVal) : null;
+      const end = endDateVal ? new Date(endDateVal) : null;
+      if (start && end) start.setHours(0,0,0,0); end.setHours(23,59,59,999);
+
+      const filteredHistory = rawHistoryData.filter(item => {
+        const itemDateStr = item["Date"] || item["Update Date"] || item["Closed Date"] || item["DATE"];
+        if (!itemDateStr) return false;
+
+        const itemDate = new Date(itemDateStr);
+        if (isNaN(itemDate.getTime())) return false;
+
+        if (start && itemDate < start) return false;
+        if (end && itemDate > end) return false;
+        return true;
+      });
+
+      calculateDashboardMetrics(filteredHistory);
+    }
+
+    function resetDashboardFilter() {
+      document.getElementById('dashStartDate').value = "";
+      document.getElementById('dashEndDate').value = "";
+      calculateDashboardMetrics(rawHistoryData);
+    }
+
+    function closeDashboard() { document.getElementById('dashboardModal').style.display = 'none'; }
+
+    async function openHistory() {
+      document.getElementById('historyPage').style.display = 'block';
+      const historyContent = document.getElementById('historyContent');
+      historyContent.innerHTML = "Loading your history...";
+
+      try {
+        const res = await fetch(`${API_URL}?action=getHistory&technician=${encodeURIComponent(loggedInUser)}`);
+        rawHistoryData = await res.json();
+
+        if (!rawHistoryData || rawHistoryData.length === 0) {
+          historyContent.innerHTML = "<p style='text-align:center;'>No history found.</p>";
+          return;
+        }
+        renderHistory(rawHistoryData.reverse());
+      } catch (err) {
+        historyContent.innerHTML = "<p style='text-align:center; color:red;'>Failed to load history.</p>";
+      }
+    }
+
+    function renderHistory(data) {
+      const historyContent = document.getElementById('historyContent');
+      historyContent.innerHTML = '';
+      
+      data.forEach(item => {
+        const hCard = document.createElement('div');
+        hCard.className = 'history-card';
+        
+        const verifiedVal = String(item["Verified Status"] || item["Verified"] || item["STATUS"] || "").trim();
+        const mainStatusVal = String(item["Status"] || "").trim();
+        
+        let badgeClass = '';
+        let displayStatusText = '';
+
+        // Check if task status is Cancelled first
+        if (mainStatusVal.toLowerCase() === 'cancelled') {
+          badgeClass = 'badge-cancelled';
+          displayStatusText = 'Cancelled';
+        } else if (verifiedVal.toLowerCase() === 'verified') {
+          badgeClass = 'badge-verified';
+          displayStatusText = 'Verified';
+        } else if (verifiedVal.toLowerCase() === 'rejected') {
+          badgeClass = 'badge-rejected';
+          displayStatusText = 'Rejected';
+        } else {
+          badgeClass = 'badge-pending';
+          displayStatusText = 'Under Verification';
+        }
+
+        const customerName = item["Customer Name"] || "N/A";
+        const caseId = item["Complaint No / Case ID"] || item["Complaint No"] || "N/A";
+        const brand = item["Brand"] || "";
+        const product = item["Product"] || "";
+
+        let fullDetailsHTML = '';
+        for (const [key, value] of Object.entries(item)) {
+          if (value && String(value).trim() !== "") {
+            const icon = getFieldIcon(key);
+            fullDetailsHTML += `
+              <div class="data-row" style="display:flex; justify-content:space-between; padding:4px 0;">
+                <span class="data-key" style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">${icon} ${key}</span>
+                <span class="data-val" style="font-size:0.85rem; font-weight:600; color:var(--text-main); text-align:right;">${value}</span>
+              </div>
+            `;
+          }
+        }
+
+        hCard.innerHTML = `
+          <div class="history-summary" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div style="display:flex; flex-direction:column; gap:4px; flex-grow:1; text-align:left;">
+              <div style="font-size:1.05rem; font-weight:800; color:var(--text-main); text-transform:uppercase;">👤 ${customerName}</div>
+              <div style="font-size:0.82rem; font-weight:600; color:var(--text-muted);">🔢 Case ID: ${caseId}</div>
+              ${brand || product ? `<div style="font-size:0.85rem; font-weight:700; color:#1e293b;">📦 ${brand} ${product}</div>` : ''}
+            </div>
+            <div style="flex-shrink:0;">
+              <span class="status-badge ${badgeClass}">${displayStatusText}</span>
+            </div>
+          </div>
+          <div class="toggle-hint" onclick="toggleHistoryCard(this)" style="text-align:center; font-size:0.72rem; color:#94a3b8; font-weight:700; margin-top:8px; cursor:pointer;">▼ View details</div>
+          <div class="history-details">
+            <div class="data-row-container" style="margin-top:8px;">
+              ${fullDetailsHTML}
+            </div>
+          </div>
+        `;
+        historyContent.appendChild(hCard);
+      });
+    }
+
+    function toggleHistoryCard(el) {
+      const card = el.closest('.history-card');
+      const details = card.querySelector('.history-details');
+      if (details.style.display === 'block') {
+        details.style.display = 'none';
+        el.textContent = '▼ View details';
+      } else {
+        details.style.display = 'block';
+        el.textContent = '▲ Hide details';
+      }
+    }
+
+    function applyHistoryFilter() {
+      const query = document.getElementById('historySearch').value.toLowerCase();
+      const filtered = rawHistoryData.filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(query)));
+      renderHistory(filtered);
+    }
+
+    function closeHistory() { document.getElementById('historyPage').style.display = 'none'; }
+    function openModal(taskId) { document.getElementById('selectedTaskId').value = taskId; document.getElementById('statusModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('statusModal').style.display = 'none'; document.getElementById('statusForm').reset(); resetSaveButton(); }
+
+    function resetSaveButton() {
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = false;
+      document.getElementById('btnSpinner').style.display = 'none';
+      document.getElementById('btnText').textContent = "UPDATE & SAVE";
+    }
+
+      async function saveStatus(event) {
+  event.preventDefault();
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.disabled = true;
+  document.getElementById('btnSpinner').style.display = 'inline-block';
+  document.getElementById('btnText').textContent = "Updating...";
+
+  const payload = {
+    action: "updateStatus",
+    taskId: document.getElementById('selectedTaskId').value,
+    type: document.getElementById('selectType').value,
+    amount: document.getElementById('collectionAmount').value,
+    remarks: document.getElementById('technicianRemarks').value,
+    status: document.getElementById('selectStatus').value,
+    timestamp: new Date().toISOString()
+  };
+
+  // 1. If the browser detects that the device is fully offline
+  if (!navigator.onLine) {
+    saveToLocalOfflineList('offline_status_updates', payload);
+    updateCachedTaskStatus(payload.taskId, payload.status, payload.remarks);
+    alert("Offline Mode: Status successfully saved locally!");
+    closeModal();
+    resetSaveButton();
+    return;
+  }
+
+  // 2. Tries to send updates directly to Google Sheets assuming connection is live
+  try {
+    await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+    alert("Status updated successfully!");
+    closeModal();
+    fetchData();
+  } catch (error) {
+    // --- Critical part ---
+    // If connection drops abruptly during request execution, fetch() fails and triggers this block.
+    console.log("Internet connection dropped. Shifting to offline backup mode...");
+    
+    saveToLocalOfflineList('offline_status_updates', payload);
+    updateCachedTaskStatus(payload.taskId, payload.status, payload.remarks);
+    
+    alert("Network Error: Network connection dropped. Your changes have been securely saved on your device and will sync automatically when your signal returns!");
+    closeModal();
+  } finally {
+    resetSaveButton();
+  }
+}
+
+    function filterCards() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allData.filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(query)));
+      renderData(filtered);
+    }
+
+
+// 1. Saves offline data entries locally onto the device storage
+function saveToLocalOfflineList(key, data) {
+  let currentList = JSON.parse(localStorage.getItem(key)) || [];
+  currentList.push(data);
+  localStorage.setItem(key, JSON.stringify(currentList));
+}
+
+// 2. Synchronizes data modifications once network availability is recovered
+async function syncAllOfflineData() {
+  if (!navigator.onLine) return;
+
+  // Extracts both dataset arrays stored locally on device
+  const offlineWorks = JSON.parse(localStorage.getItem('offline_new_works')) || [];
+  const offlineStatuses = JSON.parse(localStorage.getItem('offline_status_updates')) || [];
+  
+  // Abort execution process if local queues are empty
+  if (offlineWorks.length === 0 && offlineStatuses.length === 0) return; 
+
+  console.log("Internet connection detected. Synchronizing offline data modifications...");
+  
+  const statusEl = document.getElementById('status');
+  const totalRecords = offlineWorks.length + offlineStatuses.length;
+  statusEl.textContent = `SYNCING OFFLINE DATA (${totalRecords})...`;
+  statusEl.style.backgroundColor = "#fef08a"; 
+  statusEl.style.color = "#854d0e";
+
+  try {
+    let allPromises = [];
+
+    // 1. Adds newly configured jobs into the transmission sync array queue
+    offlineWorks.forEach(payload => {
+      allPromises.push(fetch(API_URL, { method: "POST", body: JSON.stringify(payload) }));
+    });
+
+    // 2. Adds status updates to sync queue array
+    offlineStatuses.forEach(payload => {
+      allPromises.push(fetch(API_URL, { method: "POST", body: JSON.stringify(payload) }));
+    });
+
+    // Fires all queued operations concurrently to Google Sheets script endpoint
+    await Promise.all(allPromises);
+    
+    // Purges stored memory profiles from cache upon transfer validation success
+    localStorage.removeItem('offline_new_works');
+    localStorage.removeItem('offline_status_updates');
+    
+    alert("All changes made offline (New Works & Status updates) have been successfully synced to Google Sheets! 🎉");
+    
+    updateStatus(); 
+    fetchData(); // Pulls the fresh live tracking index sheet values from source
+  } catch (error) {
+    console.error("Sync workflow failed; process will retry upon next cycle availability:", error);
+    updateStatus();
+  }
+}
+
+// Updates UI tracking immediately upon local device status modification events
+function updateCachedTaskStatus(taskId, newStatus, remarks) {
+  // Locates task entity block from working memory register array list context
+  allData = allData.filter(item => {
+    const no = item["No"] || "";
+    if (String(no) === String(taskId)) {
+      // Clears item index row out of queue list immediately if updated state matches complete/cancelled markers
+      if (newStatus === "Completed" || newStatus === "Cancelled") {
+        return false; // Removes from the ongoing open dashboard list array view
+      }
+      item["Status"] = newStatus;
+      item["Remarks"] = remarks;
+    }
+    return true;
+  });
+  
+  // Refreshes persistent storage profiles cached internally inside application data container 
+  localStorage.setItem('work_updates_cache_' + loggedInUser, JSON.stringify(allData));
+  renderData(allData); // Refreshes active runtime DOM rendering profile interface wrapper frame layout 
+}
+
+// 3. Listener to automatically invoke processing sweeps whenever online network status resumes tracking
+window.addEventListener('online', () => {
+  updateStatus();
+  syncAllOfflineData(); // Sync function triggers automatically when internet returns
+});
+  </script>
+</body>
+</html>
